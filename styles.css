@@ -124,3 +124,13 @@ textarea { resize: vertical; }
   .pnl-card { padding: 20px 16px; }
   .cost-item { flex-wrap: wrap; }
 }
+
+.folder-panel { padding: 20px; margin-bottom: 16px; }
+.folder-panel .field { margin: 12px 0; }
+.folder-panel .basis-note { margin: 4px 0; }
+.file-actions { flex-wrap: wrap; }
+.button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 760px) {
+  .file-panel { align-items: stretch; flex-direction: column; }
+  .file-actions { flex-shrink: 1; }
+}

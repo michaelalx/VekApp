@@ -43,10 +43,18 @@
       <div><strong>CSV data</strong><p id="file-status" role="status">New session · No file loaded</p><p id="file-mode" class="basis-note" hidden>This browser cannot overwrite a local CSV. Open VekApp in a current desktop Chrome or Edge to save to the same file.</p></div>
       <div class="file-actions">
         <button type="button" class="button secondary" id="load-csv">Load CSV</button>
+        <button type="button" class="button secondary" id="choose-folder">Choose folder</button>
         <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
         <button type="button" class="button secondary" id="save-file" hidden>Save</button>
         <button type="button" class="button primary" id="save-csv">Save As</button>
       </div>
+    </section>
+    <section id="folder-panel" class="card folder-panel" aria-label="Save to folder" hidden>
+      <div class="pnl-total"><h2>Save to folder</h2><button type="button" class="link-button" id="close-folder">Close</button></div>
+      <p id="folder-name" class="basis-note"></p>
+      <div class="field"><label for="folder-existing">Existing CSV files</label><select id="folder-existing"><option value="">Choose a file</option></select></div>
+      <div class="field"><label for="folder-filename">Filename</label><input id="folder-filename" maxlength="200" required></div>
+      <button type="button" class="button primary" id="save-folder">Save to folder</button>
     </section>
     <div id="expenses-view">
     <section class="card entry-card" aria-label="Expense entry">

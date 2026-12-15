@@ -14,7 +14,7 @@ Enter the password to access the page. The password screen is a basic client-sid
 2. Create or select a project and add expenses. The charge defaults to cost plus 15% and can be edited.
 3. Choose **Save As** to select a filename and location. When the browser supports writable file handles, **Save** writes changes to the opened or last saved file.
 
-P&L changes update the current session automatically. Changes remain in memory until you save the CSV. Closing or refreshing the page can discard unsaved changes. Browsers without the file picker use a download with the filename you enter. Keep the downloaded file to reopen it later.
+P&L changes update the current session automatically. Changes remain in memory until you save the CSV. Closing or refreshing the page can discard unsaved changes. Browsers without writable file picker support can only download a copy. To overwrite the same local CSV, open the app in a current desktop Chrome or Edge over HTTPS or localhost, load the file, and choose **Save**.
 
 Loading a CSV replaces the current session after confirmation. The CSV uses UTF-8 and includes project and expense rows. Charge amounts are after VAT.
 

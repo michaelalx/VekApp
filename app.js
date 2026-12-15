@@ -12,6 +12,8 @@
   var dirty = false;
   var revision = 0;
   var fileHandle = null;
+  var folderHandle = null;
+  var supportsFolder = window.isSecureContext && typeof window.showDirectoryPicker === "function";
   var supportsFileAccess = window.isSecureContext && typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
   var financeDirty = false;
   var currentView = "expenses";
@@ -389,6 +391,69 @@
     notify("CSV saved.");
     return true;
   }
+  byId("choose-folder").addEventListener("click", async function () {
+    if (!supportsFolder) {
+      notify("Folder access requires a supported desktop browser, such as Chrome or Edge, over HTTPS.", true);
+      return;
+    }
+    try {
+      var folder = await window.showDirectoryPicker({ mode: "readwrite" });
+      folderHandle = folder;
+      byId("folder-name").textContent = "Folder: " + folder.name;
+      byId("folder-filename").value = fileName || "vekapp-expenses-" + today() + ".csv";
+      var select = byId("folder-existing");
+      select.textContent = "";
+      var placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose a file";
+      select.appendChild(placeholder);
+      byId("folder-panel").hidden = false;
+      var iterator = folder.values();
+      var step;
+      while (!(step = await iterator.next()).done) {
+        var entry = step.value;
+        if (entry.kind === "file" && /\.csv$/i.test(entry.name)) {
+          var option = document.createElement("option");
+          option.value = entry.name;
+          option.textContent = entry.name;
+          select.appendChild(option);
+        }
+      }
+      byId("folder-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not open the folder. " + error.message, true);
+    }
+  });
+  byId("folder-existing").addEventListener("change", function (event) {
+    if (event.target.value) byId("folder-filename").value = event.target.value;
+  });
+  byId("close-folder").addEventListener("click", function () {
+    byId("folder-panel").hidden = true;
+    folderHandle = null;
+  });
+  byId("save-folder").addEventListener("click", async function () {
+    if (!folderHandle) return;
+    if (financeDirty) { notify("Enter valid P&L amounts before saving.", true); return; }
+    var name = byId("folder-filename").value.trim();
+    if (!name || name === "." || name === ".." || /[\\/:*?"<>|]/.test(name)) {
+      notify("Enter a valid filename without a folder path.", true);
+      return;
+    }
+    if (!/\.csv$/i.test(name)) name += ".csv";
+    try {
+      var handle = null;
+      try { handle = await folderHandle.getFileHandle(name); }
+      catch (error) { if (error.name !== "NotFoundError") throw error; }
+      if (handle && !window.confirm('Overwrite "' + name + '" in "' + folderHandle.name + '" with the current session?')) return;
+      if (!handle) handle = await folderHandle.getFileHandle(name, { create: true });
+      if (await writeFile(handle)) {
+        byId("folder-panel").hidden = true;
+        folderHandle = null;
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not save to the folder. " + error.message, true);
+    }
+  });
   byId("save-file").addEventListener("click", async function () {
     if (!fileHandle || financeDirty) { if (financeDirty) notify("Enter valid P&L amounts before saving.", true); return; }
     try { await writeFile(fileHandle); }
@@ -580,6 +645,14 @@
   });
   byId("finance-form").addEventListener("submit", function (event) { event.preventDefault(); });
 
+  if (!supportsFolder) {
+    byId("choose-folder").disabled = true;
+    byId("choose-folder").title = "Folder access is unavailable in this browser.";
+    if (supportsFileAccess) {
+      byId("file-mode").textContent = "Folder access is unavailable in this browser. Use Save As to choose a file location.";
+      byId("file-mode").hidden = false;
+    }
+  }
   if (!supportsFileAccess) {
     byId("save-csv").textContent = "Download copy";
     byId("file-mode").hidden = false;

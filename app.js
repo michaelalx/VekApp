@@ -1,6 +1,5 @@
 (function () {
   "use strict";
-  var key = "job-ledger-v1";
   var byId = function (id) { return document.getElementById(id); };
   var project = byId("project");
   var cost = byId("cost");
@@ -10,7 +9,7 @@
   var data = { projects: [], expenses: [], selected: "" };
   var editing = null;
   var customCharge = false;
-  var storageAvailable = true;
+  var dirty = false;
   var messageTimer;
 
   function id() {
@@ -30,27 +29,15 @@
     clearTimeout(messageTimer);
     if (!error) messageTimer = setTimeout(function () { el.hidden = true; }, 3500);
   }
-  try {
-    var saved = localStorage.getItem(key);
-    if (saved) {
-      var parsed = JSON.parse(saved);
-      if (!Array.isArray(parsed.projects) || !Array.isArray(parsed.expenses)) throw new Error("Invalid saved data");
-      data = parsed;
-    }
-  } catch (error) {
-    storageAvailable = false;
-    notify("Saved data could not be opened. No changes will be saved.", true);
-  }
   function persist(next) {
-    if (!storageAvailable) return false;
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      data = next;
-      return true;
-    } catch (error) {
-      notify("Could not save on this device. Check browser storage settings.", true);
-      return false;
-    }
+    data = next;
+    dirty = true;
+    updateFileStatus();
+    return true;
+  }
+  var fileName = "";
+  function updateFileStatus() {
+    byId("file-status").textContent = (fileName || "New session") + (dirty ? " · Unsaved changes" : fileName ? " · Loaded" : " · No file loaded");
   }
   function copyData() {
     return { projects: data.projects.slice(), expenses: data.expenses.slice(), selected: data.selected };
@@ -109,7 +96,7 @@
         if (persist(next)) {
           if (editing === entry.id) resetForm();
           renderRecent();
-          notify("Expense deleted.");
+          notify("Expense deleted. Save CSV to keep your changes.");
         }
       });
       actions.appendChild(edit);
@@ -176,7 +163,7 @@
       if (editing) resetForm();
       renderProjects();
       renderRecent();
-      notify("Project created.");
+      notify("Project added. Save CSV to keep your changes.");
       byId("description").focus();
     }
   });
@@ -223,10 +210,149 @@
       var wasEditing = Boolean(editing);
       resetForm();
       renderRecent();
-      notify(wasEditing ? "Expense updated." : "Expense saved.");
+      notify(wasEditing ? "Expense updated. Save CSV to keep your changes." : "Expense added. Save CSV to keep your changes.");
       byId("description").focus();
     }
   });
+
+  byId("unlock-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (byId("password").value !== "AEK21") {
+      byId("password-error").hidden = false;
+      byId("password").select();
+      return;
+    }
+    byId("password").value = "";
+    byId("lock-screen").hidden = true;
+    byId("app").hidden = false;
+    byId("password-error").hidden = true;
+  });
+
+  var columns = ["record_type", "id", "project_id", "project_name", "date", "description", "category", "cost", "charge", "notes"];
+  function protectText(value) {
+    value = String(value || "");
+    return /^'|^\s*[=+\-@]|^[\t\r]/.test(value) ? "'" + value : value;
+  }
+  function restoreText(value) {
+    return value.charAt(0) === "'" && /^'|^\s*[=+\-@]|^[\t\r]/.test(value.slice(1)) ? value.slice(1) : value;
+  }
+  function csvCell(value) {
+    return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
+  }
+  function makeCsv() {
+    var rows = [columns];
+    data.projects.forEach(function (p) {
+      rows.push(["project", p.id, "", protectText(p.name), "", "", "", "", "", ""]);
+    });
+    data.expenses.forEach(function (e) {
+      rows.push(["expense", e.id, e.projectId, "", e.date, protectText(e.description), e.category,
+        (e.cost / 100).toFixed(2), (e.charge / 100).toFixed(2), protectText(e.notes)]);
+    });
+    return "\uFEFF" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+  }
+  function parseCsv(text) {
+    text = text.replace(/^\uFEFF/, "");
+    var rows = [], row = [], cell = "", quoted = false, closed = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (quoted) {
+        if (ch === '"') {
+          if (text.charAt(i + 1) === '"') { cell += '"'; i++; }
+          else { quoted = false; closed = true; }
+        } else cell += ch;
+      } else if (ch === '"') {
+        if (cell || closed) throw new Error("Invalid CSV quoting.");
+        quoted = true;
+      } else if (ch === ",") {
+        row.push(cell); cell = ""; closed = false;
+      } else if (ch === "\n" || ch === "\r") {
+        row.push(cell); rows.push(row); row = []; cell = ""; closed = false;
+        if (ch === "\r" && text.charAt(i + 1) === "\n") i++;
+      } else {
+        if (closed) throw new Error("Invalid CSV quoting.");
+        cell += ch;
+      }
+    }
+    if (quoted) throw new Error("Unclosed CSV field.");
+    if (cell || row.length || closed) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  function readData(text) {
+    var rows = parseCsv(text);
+    if (!rows.length || rows[0].join(",") !== columns.join(",")) throw new Error("Use a CSV saved by VekApp.");
+    var result = { projects: [], expenses: [], selected: "" };
+    var projectIds = Object.create(null), expenseIds = Object.create(null);
+    var categories = ["Materials", "Labor", "Subcontractor", "Transport", "Equipment", "Other"];
+    function amount(value) {
+      if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error("Invalid amount.");
+      var n = cents(value);
+      if (!Number.isSafeInteger(n) || n > 20000000000) throw new Error("Invalid amount.");
+      return n;
+    }
+    rows.slice(1).forEach(function (r) {
+      if (r.length !== columns.length || !r[1] || !/^[a-zA-Z0-9-]+$/.test(r[1])) throw new Error("Invalid row.");
+      if (r[0] === "project") {
+        var name = restoreText(r[3]);
+        if (!name.trim() || name.length > 100 || projectIds[r[1]]) throw new Error("Invalid project.");
+        projectIds[r[1]] = true;
+        result.projects.push({ id: r[1], name: name });
+      } else if (r[0] === "expense") {
+        var description = restoreText(r[5]);
+        if (expenseIds[r[1]] || !description.trim() || description.length > 160 ||
+            categories.indexOf(r[6]) < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(r[4])) throw new Error("Invalid expense.");
+        expenseIds[r[1]] = true;
+        result.expenses.push({ id: r[1], projectId: r[2], date: r[4], description: description,
+          category: r[6], cost: amount(r[7]), charge: amount(r[8]), notes: restoreText(r[9]) });
+      } else throw new Error("Unknown record type.");
+    });
+    result.expenses.forEach(function (e) {
+      if (!projectIds[e.projectId]) throw new Error("An expense refers to a missing project.");
+    });
+    if (result.projects.length) result.selected = result.projects[0].id;
+    return result;
+  }
+  byId("load-csv").addEventListener("click", function () { byId("csv-file").click(); });
+  byId("csv-file").addEventListener("change", function (event) {
+    var file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var next = readData(String(reader.result));
+        if ((dirty || data.projects.length) && !window.confirm("Replace the current session with this CSV?")) return;
+        data = next;
+        dirty = false;
+        fileName = file.name;
+        resetForm();
+        showCreate(false);
+        renderProjects();
+        renderRecent();
+        updateFileStatus();
+        notify("CSV loaded.");
+      } catch (error) { notify("Could not load CSV. " + error.message, true); }
+    };
+    reader.onerror = function () { notify("Could not read the file.", true); };
+    reader.readAsText(file, "UTF-8");
+  });
+  byId("save-csv").addEventListener("click", function () {
+    var blob = new Blob([makeCsv()], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = fileName || "vekapp-expenses-" + today() + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    dirty = false;
+    updateFileStatus();
+    notify("CSV download started. Keep the downloaded file to reopen this session.");
+  });
+  window.addEventListener("beforeunload", function (event) {
+    if (dirty) { event.preventDefault(); event.returnValue = ""; }
+  });
+
   resetForm();
   renderProjects();
   renderRecent();

@@ -12,6 +12,7 @@
   var dirty = false;
   var revision = 0;
   var fileHandle = null;
+  var supportsFileAccess = window.isSecureContext && typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
   var financeDirty = false;
   var currentView = "expenses";
   var chargeOverride = false;
@@ -351,7 +352,7 @@
   }
   var pickerTypes = [{ description: "CSV files", accept: { "text/csv": [".csv"] } }];
   byId("load-csv").addEventListener("click", async function () {
-    if (typeof window.showOpenFilePicker !== "function") {
+    if (!supportsFileAccess) {
       byId("csv-file").click();
       return;
     }
@@ -396,7 +397,7 @@
   byId("save-csv").addEventListener("click", async function () {
     if (financeDirty) { notify("Enter valid P&L amounts before saving.", true); return; }
     var suggestedName = fileName || "vekapp-expenses-" + today() + ".csv";
-    if (typeof window.showSaveFilePicker === "function") {
+    if (supportsFileAccess) {
       try {
         var handle = await window.showSaveFilePicker({ suggestedName: suggestedName, types: pickerTypes });
         await writeFile(handle);
@@ -579,6 +580,10 @@
   });
   byId("finance-form").addEventListener("submit", function (event) { event.preventDefault(); });
 
+  if (!supportsFileAccess) {
+    byId("save-csv").textContent = "Download copy";
+    byId("file-mode").hidden = false;
+  }
   resetForm();
   renderProjects();
   renderRecent();

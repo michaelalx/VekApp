@@ -4,28 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#174c42">
-  <title>Job Ledger · Record expense</title>
+  <title>VekApp: Εξοδολόγια</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
+  <section id="lock-screen" class="lock-screen">
+    <form id="unlock-form" class="card unlock-card">
+      <div class="eyebrow">VEKAPP</div>
+      <h1>Εξοδολόγια</h1>
+      <p>Enter the password to continue.</p>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required autofocus></div>
+      <p id="password-error" class="password-error" role="alert" hidden>Incorrect password.</p>
+      <button class="button primary" type="submit">Enter</button>
+    </form>
+  </section>
+  <div id="app" hidden>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="./" aria-label="Job Ledger home">
+      <a class="brand" href="./" aria-label="VekApp home">
         <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M5 23V12l11-6 11 6v11l-11 5-11-5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m5 12 11 6 11-6M16 18v10M11 9l11 6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
-        <span>Job Ledger</span>
+        <span>VekApp: Εξοδολόγια</span>
       </a>
-      <span class="storage-badge"><span class="status-dot"></span> Stored on this device</span>
+      
     </div>
   </header>
 
   <main class="layout">
     <div class="page-heading">
-      <div class="eyebrow">PROJECT RECORDS</div>
-      <h1>Record an expense</h1>
-      <p>Add a cost to a project and set the amount to charge the client.</p>
+      <h1>Expenses</h1>
     </div>
 
+    <section class="file-panel" aria-label="CSV data">
+      <div><strong>CSV data</strong><p id="file-status" role="status">New session · No file loaded</p></div>
+      <div class="file-actions">
+        <button type="button" class="button secondary" id="load-csv">Load CSV</button>
+        <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+        <button type="button" class="button primary" id="save-csv">Save CSV</button>
+      </div>
+    </section>
     <section class="card entry-card" aria-label="Expense entry">
       <div class="section-heading"><span class="step">01</span><h2>Project</h2></div>
       <div class="project-row">
@@ -66,5 +83,6 @@
     </section>
     <div id="message" class="message" role="status" aria-live="polite" hidden></div>
   </main>
+  </div>
 </body>
 </html>

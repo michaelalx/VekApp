@@ -14,13 +14,13 @@ Enter the password to access the page. The password screen is a basic client-sid
 2. Create or select a project and add expenses. The charge defaults to cost plus 15% and can be edited.
 3. Select **Save CSV** to download the current projects and expenses. Keep the downloaded file to reopen it later.
 
-Changes live in memory until you download a CSV. Closing or refreshing the page can discard unsaved changes. Loading a CSV replaces the current session after confirmation. The CSV uses UTF-8 and includes project and expense rows. Charge amounts are before VAT.
+Changes live in memory until you download a CSV. Closing or refreshing the page can discard unsaved changes. Loading a CSV replaces the current session after confirmation. The CSV uses UTF-8 and includes project and expense rows. Charge amounts are after VAT.
 
 ## Project P&L
 
 Open the P&L page and select a project. The total charge defaults to the sum of expense charges and can be overridden. Expand a cost category to see individual expense titles and costs, and to edit or delete an expense.
 
-Gross profit is the total charge less recorded costs. Enter the tax amount to deduct for net profit. Charges are before VAT. Save P&L details and then download the CSV to keep the changes. Older VekApp CSV files can still be loaded.
+Gross profit is the total charge less recorded costs. Enter the tax amount to deduct for net profit. Charges are after VAT. Save P&L details and then download the CSV to keep the changes. Older VekApp CSV files can still be loaded.
 
 ## Hosting
 

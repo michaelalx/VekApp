@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174c42">
+  <title>Job Ledger · Record expense</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="Job Ledger home">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M5 23V12l11-6 11 6v11l-11 5-11-5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m5 12 11 6 11-6M16 18v10M11 9l11 6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+        <span>Job Ledger</span>
+      </a>
+      <span class="storage-badge"><span class="status-dot"></span> Stored on this device</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="page-heading">
+      <div class="eyebrow">PROJECT RECORDS</div>
+      <h1>Record an expense</h1>
+      <p>Add a cost to a project and set the amount to charge the client.</p>
+    </div>
+
+    <section class="card entry-card" aria-label="Expense entry">
+      <div class="section-heading"><span class="step">01</span><h2>Project</h2></div>
+      <div class="project-row">
+        <div class="field grow">
+          <label for="project">Select project</label>
+          <select id="project"><option value="">No projects yet</option></select>
+        </div>
+        <button type="button" class="button secondary" id="new-project" aria-expanded="false" aria-controls="project-create">+ New project</button>
+      </div>
+      <form id="project-create" class="create-project" hidden>
+        <div class="field grow"><label for="project-name">Project name</label><input id="project-name" maxlength="100" placeholder="e.g. Kifisia kitchen renovation" required></div>
+        <div class="create-actions"><button class="button primary" type="submit">Create</button><button class="button text-button" type="button" id="cancel-project">Cancel</button></div>
+      </form>
+
+      <div class="divider"></div>
+      <div class="section-heading"><span class="step">02</span><h2 id="expense-title">Expense details</h2></div>
+      <form id="expense-form">
+        <div class="field"><label for="description">Description</label><input id="description" maxlength="160" placeholder="e.g. Tile adhesive and grout" required></div>
+        <div class="two-col">
+          <div class="field"><label for="category">Category</label><select id="category"><option>Materials</option><option>Labor</option><option>Subcontractor</option><option>Transport</option><option>Equipment</option><option>Other</option></select></div>
+          <div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
+        </div>
+        <div class="divider subtle"></div>
+        <div class="section-heading"><span class="step">03</span><h2>Pricing</h2></div>
+        <div class="two-col">
+          <div class="field"><label for="cost">Cost <span class="label-note">(he pays)</span></label><div class="money-input"><span aria-hidden="true">€</span><input id="cost" inputmode="decimal" type="number" min="0" max="100000000" step="0.01" placeholder="0.00" required></div></div>
+          <div class="field"><label for="charge">Charge <span class="label-note">(client, before VAT)</span></label><div class="money-input charge-input"><span aria-hidden="true">€</span><input id="charge" inputmode="decimal" type="number" min="0" max="200000000" step="0.01" placeholder="0.00" required></div></div>
+        </div>
+        <div class="pricing-hint"><span id="pricing-status">Default markup +15%</span><button type="button" id="reset-charge" class="link-button" hidden>Reset to +15%</button></div>
+        <div class="field notes-field"><label for="notes">Notes <span class="label-note">(optional)</span></label><textarea id="notes" rows="2" maxlength="1000" placeholder="Supplier, receipt reference, or details"></textarea></div>
+        <div class="form-actions"><button class="button primary save-button" type="submit" id="save-expense">Save expense</button><button class="button secondary" type="button" id="cancel-edit" hidden>Cancel edit</button></div>
+      </form>
+    </section>
+
+    <section class="recent-section" aria-labelledby="recent-title">
+      <div class="recent-heading"><div><div class="eyebrow">SELECTED PROJECT</div><h2 id="recent-title">Recent expenses</h2></div><span class="count" id="entry-count">0 entries</span></div>
+      <div id="recent-list" class="recent-list"><div class="empty">Expenses for the selected project will appear here.</div></div>
+    </section>
+    <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+  </main>
+</body>
+</html>

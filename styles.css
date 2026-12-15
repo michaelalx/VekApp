@@ -89,3 +89,17 @@ textarea { resize: vertical; }
   .save-button { flex: 1; }
 }
 @media (max-width: 340px) { .two-col { grid-template-columns: 1fr; } }
+
+.lock-screen { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.unlock-card { width: 100%; max-width: 380px; padding: 28px; }
+.unlock-card p { color: var(--muted); margin: 8px 0 18px; }
+.unlock-card .button { width: 100%; margin-top: 16px; }
+.unlock-card .password-error { color: #883b32; margin: 8px 0 0; }
+.file-panel { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; background: #e8f1e9; border: 1px solid #d5e5d7; border-radius: 14px; margin-bottom: 16px; }
+.file-panel p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.file-actions { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 560px) {
+  .file-panel { align-items: stretch; flex-direction: column; }
+  .file-actions .button { flex: 1; }
+  .brand { font-size: 17px; }
+}

@@ -16,6 +16,12 @@ Enter the password to access the page. The password screen is a basic client-sid
 
 Changes live in memory until you download a CSV. Closing or refreshing the page can discard unsaved changes. Loading a CSV replaces the current session after confirmation. The CSV uses UTF-8 and includes project and expense rows. Charge amounts are before VAT.
 
+## Project P&L
+
+Open the P&L page and select a project. The total charge defaults to the sum of expense charges and can be overridden. Expand a cost category to see individual expense titles and costs, and to edit or delete an expense.
+
+Gross profit is the total charge less recorded costs. Enter the tax amount to deduct for net profit. Charges are before VAT. Save P&L details and then download the CSV to keep the changes. Older VekApp CSV files can still be loaded.
+
 ## Hosting
 
 The app is static and can be served from the repository root using GitHub Pages. In repository settings, choose Pages, deploy from a branch, select `main` and the root folder.

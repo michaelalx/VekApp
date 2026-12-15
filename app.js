@@ -10,6 +10,8 @@
   var editing = null;
   var customCharge = false;
   var dirty = false;
+  var revision = 0;
+  var fileHandle = null;
   var financeDirty = false;
   var currentView = "expenses";
   var chargeOverride = false;
@@ -35,12 +37,14 @@
   function persist(next) {
     data = next;
     dirty = true;
+    revision++;
     updateFileStatus();
     return true;
   }
   var fileName = "";
   function updateFileStatus() {
-    byId("file-status").textContent = (fileName || "New session") + (financeDirty || dirty ? " · Unsaved changes" : fileName ? " · Loaded" : " · No file loaded");
+    byId("file-status").textContent = (fileName || "New session") + (financeDirty || dirty ? " · Unsaved changes" : fileName ? " · File ready" : " · No file loaded");
+    byId("save-file").hidden = !fileHandle;
   }
   function copyData() {
     return { projects: data.projects.slice(), expenses: data.expenses.slice(), selected: data.selected };
@@ -99,7 +103,7 @@
         if (persist(next)) {
           if (editing === entry.id) resetForm();
           renderRecent();
-          notify("Expense deleted. Save CSV to keep your changes.");
+          notify("Expense deleted. Save the file to keep your changes.");
         }
       });
       actions.appendChild(edit);
@@ -166,7 +170,7 @@
       if (editing) resetForm();
       renderProjects();
       renderRecent();
-      notify("Project added. Save CSV to keep your changes.");
+      notify("Project added. Save the file to keep your changes.");
       byId("description").focus();
     }
   });
@@ -213,7 +217,7 @@
       var wasEditing = Boolean(editing);
       resetForm();
       renderRecent();
-      notify(wasEditing ? "Expense updated. Save CSV to keep your changes." : "Expense added. Save CSV to keep your changes.");
+      notify(wasEditing ? "Expense updated. Save the file to keep your changes." : "Expense added. Save the file to keep your changes.");
       byId("description").focus();
     }
   });
@@ -321,11 +325,7 @@
     if (result.projects.length) result.selected = result.projects[0].id;
     return result;
   }
-  byId("load-csv").addEventListener("click", function () { byId("csv-file").click(); });
-  byId("csv-file").addEventListener("change", function (event) {
-    var file = event.target.files[0];
-    event.target.value = "";
-    if (!file) return;
+  function loadFile(file, handle) {
     var reader = new FileReader();
     reader.onload = function () {
       try {
@@ -334,7 +334,9 @@
         data = next;
         dirty = false;
         financeDirty = false;
+        revision++;
         fileName = file.name;
+        fileHandle = handle;
         resetForm();
         showCreate(false);
         renderProjects();
@@ -346,21 +348,80 @@
     };
     reader.onerror = function () { notify("Could not read the file.", true); };
     reader.readAsText(file, "UTF-8");
+  }
+  var pickerTypes = [{ description: "CSV files", accept: { "text/csv": [".csv"] } }];
+  byId("load-csv").addEventListener("click", async function () {
+    if (typeof window.showOpenFilePicker !== "function") {
+      byId("csv-file").click();
+      return;
+    }
+    try {
+      var handles = await window.showOpenFilePicker({ types: pickerTypes, multiple: false });
+      loadFile(await handles[0].getFile(), handles[0]);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not open the file. " + error.message, true);
+    }
   });
-  byId("save-csv").addEventListener("click", function () {
-    if (financeDirty) { notify("Save P&L details before downloading the CSV.", true); return; }
-    var blob = new Blob([makeCsv()], { type: "text/csv;charset=utf-8" });
-    var url = URL.createObjectURL(blob);
+  byId("csv-file").addEventListener("change", function (event) {
+    var file = event.target.files[0];
+    event.target.value = "";
+    if (file) loadFile(file, null);
+  });
+  function csvBlob() {
+    return new Blob([makeCsv()], { type: "text/csv;charset=utf-8" });
+  }
+  async function writeFile(handle) {
+    if (financeDirty) { notify("Enter valid P&L amounts before saving.", true); return false; }
+    var savedRevision = revision;
+    var stream = await handle.createWritable();
+    try {
+      await stream.write(csvBlob());
+      await stream.close();
+    } catch (error) {
+      try { await stream.abort(); } catch (ignored) {}
+      throw error;
+    }
+    fileHandle = handle;
+    fileName = handle.name;
+    if (revision === savedRevision && !financeDirty) dirty = false;
+    updateFileStatus();
+    notify("CSV saved.");
+    return true;
+  }
+  byId("save-file").addEventListener("click", async function () {
+    if (!fileHandle || financeDirty) { if (financeDirty) notify("Enter valid P&L amounts before saving.", true); return; }
+    try { await writeFile(fileHandle); }
+    catch (error) { if (error.name !== "AbortError") notify("Could not save the file. Use Save As to choose a location.", true); }
+  });
+  byId("save-csv").addEventListener("click", async function () {
+    if (financeDirty) { notify("Enter valid P&L amounts before saving.", true); return; }
+    var suggestedName = fileName || "vekapp-expenses-" + today() + ".csv";
+    if (typeof window.showSaveFilePicker === "function") {
+      try {
+        var handle = await window.showSaveFilePicker({ suggestedName: suggestedName, types: pickerTypes });
+        await writeFile(handle);
+      } catch (error) {
+        if (error.name !== "AbortError") notify("Could not save the file. " + error.message, true);
+      }
+      return;
+    }
+    var name = window.prompt("Save CSV as", suggestedName);
+    if (!name || !name.trim()) return;
+    name = name.trim().replace(/[\\/:*?"<>|]/g, "_");
+    if (!/\.csv$/i.test(name)) name += ".csv";
+    var url = URL.createObjectURL(csvBlob());
     var link = document.createElement("a");
     link.href = url;
-    link.download = fileName || "vekapp-expenses-" + today() + ".csv";
+    link.download = name;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     dirty = false;
+    fileName = name;
+    fileHandle = null;
     updateFileStatus();
-    notify("CSV download started. Keep the downloaded file to reopen this session.");
+    notify("Download started. Keep the CSV file to reopen this session.");
   });
   window.addEventListener("beforeunload", function (event) {
     if (dirty || financeDirty) { event.preventDefault(); event.returnValue = ""; }
@@ -467,7 +528,7 @@
           persist(next);
           renderRecent();
           renderPnl();
-          notify("Expense deleted. Save CSV to keep your changes.");
+          notify("Expense deleted. Save the file to keep your changes.");
         });
         actions.appendChild(edit);
         actions.appendChild(remove);
@@ -479,8 +540,20 @@
     });
     updateProfit();
   }
-  function markFinanceDirty() {
-    financeDirty = true;
+  function updateFinanceSession() {
+    var p = selectedProject();
+    var chargeInput = byId("total-charge");
+    var taxInput = byId("tax-amount");
+    financeDirty = !chargeInput.value || !chargeInput.validity.valid || !taxInput.value || !taxInput.validity.valid;
+    if (p && !financeDirty) {
+      var next = copyData();
+      next.projects = next.projects.map(function (item) {
+        if (item.id !== p.id) return item;
+        return { id: item.id, name: item.name, totalCharge: chargeOverride ? cents(chargeInput.value) : null,
+          taxes: cents(taxInput.value) };
+      });
+      persist(next);
+    }
     updateFileStatus();
     updateProfit();
   }
@@ -496,29 +569,15 @@
   });
   byId("total-charge").addEventListener("input", function () {
     chargeOverride = true;
-    markFinanceDirty();
+    updateFinanceSession();
   });
-  byId("tax-amount").addEventListener("input", markFinanceDirty);
+  byId("tax-amount").addEventListener("input", updateFinanceSession);
   byId("reset-total-charge").addEventListener("click", function () {
     chargeOverride = false;
     byId("total-charge").value = (expenseChargeTotal() / 100).toFixed(2);
-    markFinanceDirty();
+    updateFinanceSession();
   });
-  byId("finance-form").addEventListener("submit", function (event) {
-    event.preventDefault();
-    var p = selectedProject();
-    if (!p) return;
-    var next = copyData();
-    next.projects = next.projects.map(function (item) {
-      if (item.id !== p.id) return item;
-      return { id: item.id, name: item.name, totalCharge: chargeOverride ? cents(byId("total-charge").value) : null,
-        taxes: cents(byId("tax-amount").value) };
-    });
-    financeDirty = false;
-    persist(next);
-    renderPnl();
-    notify("P&L details saved. Save CSV to keep your changes.");
-  });
+  byId("finance-form").addEventListener("submit", function (event) { event.preventDefault(); });
 
   resetForm();
   renderProjects();

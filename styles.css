@@ -103,3 +103,24 @@ textarea { resize: vertical; }
   .file-actions .button { flex: 1; }
   .brand { font-size: 17px; }
 }
+
+.view-nav { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin: 0 0 18px; }
+.view-tab { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 10px 16px; color: var(--muted); font-weight: 650; }
+.view-tab.active { color: var(--green); border-bottom-color: var(--green); }
+.pnl-card { padding: 27px 30px 30px; }
+.pnl-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pnl-total strong { font-size: 22px; color: var(--deep); }
+.cost-categories { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cost-category + .cost-category { border-top: 1px solid var(--line); }
+.cost-category summary { cursor: pointer; padding: 12px 14px; font-weight: 650; background: #f7faf6; }
+.category-sum { float: right; color: var(--deep); }
+.cost-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.cost-item-name { overflow-wrap: anywhere; min-width: 0; }
+.cost-item .entry-actions { flex-wrap: wrap; }
+.basis-note { color: var(--muted); font-size: 13px; margin: 4px 0 16px; }
+.tax-field { margin: 16px 0; max-width: 300px; }
+.net-total { background: #e8f1e9; padding: 16px; border-radius: 12px; margin: 18px 0; }
+@media (max-width: 560px) {
+  .pnl-card { padding: 20px 16px; }
+  .cost-item { flex-wrap: wrap; }
+}

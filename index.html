@@ -73,8 +73,8 @@
         <div class="divider subtle"></div>
         <div class="section-heading"><span class="step">03</span><h2>Pricing</h2></div>
         <div class="two-col">
-          <div class="field"><label for="cost">Cost <span class="label-note">(before VAT)</span></label><div class="money-input"><span aria-hidden="true">€</span><input id="cost" inputmode="decimal" type="number" min="0" max="100000000" step="0.01" placeholder="0.00" required></div></div>
-          <div class="field"><label for="charge">Charge <span class="label-note">(before VAT)</span></label><div class="money-input charge-input"><span aria-hidden="true">€</span><input id="charge" inputmode="decimal" type="number" min="0" max="200000000" step="0.01" placeholder="0.00" required></div></div>
+          <div class="field"><label for="cost">Cost <span class="label-note">(after VAT)</span></label><div class="money-input"><span aria-hidden="true">€</span><input id="cost" inputmode="decimal" type="number" min="0" max="100000000" step="0.01" placeholder="0.00" required></div></div>
+          <div class="field"><label for="charge">Charge <span class="label-note">(after VAT)</span></label><div class="money-input charge-input"><span aria-hidden="true">€</span><input id="charge" inputmode="decimal" type="number" min="0" max="200000000" step="0.01" placeholder="0.00" required></div></div>
         </div>
         <div class="pricing-hint"><span id="pricing-status">Default markup +15%</span><button type="button" id="reset-charge" class="link-button" hidden>Reset to +15%</button></div>
         <div class="field notes-field"><label for="notes">Notes <span class="label-note">(optional)</span></label><textarea id="notes" rows="2" maxlength="1000" placeholder="Supplier, receipt reference, or details"></textarea></div>
@@ -95,7 +95,7 @@
           <div class="divider"></div>
           <h2>Total charge</h2>
           <form id="finance-form">
-            <div class="field total-charge-field"><label for="total-charge">Charge (before VAT)</label><div class="money-input charge-input"><span>€</span><input id="total-charge" type="number" min="0" max="1000000000" step="0.01" required></div></div>
+            <div class="field total-charge-field"><label for="total-charge">Charge (after VAT)</label><div class="money-input charge-input"><span>€</span><input id="total-charge" type="number" min="0" max="1000000000" step="0.01" required></div></div>
             <div class="pricing-hint"><span id="charge-status">From expense charges</span><button type="button" id="reset-total-charge" class="link-button" hidden>Use expense total</button></div>
             <div class="divider"></div>
             <div class="pnl-total"><h2>Costs</h2><strong id="total-cost"></strong></div>
@@ -104,7 +104,7 @@
             <div class="pnl-total"><h2>Gross profit</h2><strong id="gross-profit"></strong></div>
             <p class="basis-note" id="profit-basis"></p>
             <div class="field tax-field"><label for="tax-amount">Taxes</label><div class="money-input"><span>€</span><input id="tax-amount" type="number" min="0" max="1000000000" step="0.01" value="0.00" required></div></div>
-            <p class="basis-note">Enter taxes to deduct from profit. VAT is excluded.</p>
+            <p class="basis-note">Enter taxes to deduct from profit.</p>
             <div class="pnl-total net-total"><h2>Net profit</h2><strong id="net-profit"></strong></div>
             <button type="submit" class="button primary">Save P&amp;L details</button>
           </form>

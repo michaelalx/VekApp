@@ -32,9 +32,13 @@
 
   <main class="layout">
     <div class="page-heading">
-      <h1>Expenses</h1>
+      <h1 id="page-title">Expenses</h1>
     </div>
 
+    <nav class="view-nav" aria-label="App pages">
+      <button type="button" id="show-expenses" class="view-tab active" aria-current="page">Expenses</button>
+      <button type="button" id="show-pnl" class="view-tab">P&amp;L</button>
+    </nav>
     <section class="file-panel" aria-label="CSV data">
       <div><strong>CSV data</strong><p id="file-status" role="status">New session · No file loaded</p></div>
       <div class="file-actions">
@@ -43,6 +47,7 @@
         <button type="button" class="button primary" id="save-csv">Save CSV</button>
       </div>
     </section>
+    <div id="expenses-view">
     <section class="card entry-card" aria-label="Expense entry">
       <div class="section-heading"><span class="step">01</span><h2>Project</h2></div>
       <div class="project-row">
@@ -80,6 +85,31 @@
     <section class="recent-section" aria-labelledby="recent-title">
       <div class="recent-heading"><div><div class="eyebrow">SELECTED PROJECT</div><h2 id="recent-title">Recent expenses</h2></div><span class="count" id="entry-count">0 entries</span></div>
       <div id="recent-list" class="recent-list"><div class="empty">Expenses for the selected project will appear here.</div></div>
+    </section>
+    </div>
+    <section id="pnl-view" hidden aria-label="Project profit and loss">
+      <div class="card pnl-card">
+        <div class="field"><label for="pnl-project">Project</label><select id="pnl-project"></select></div>
+        <p id="pnl-empty" class="empty" hidden>Create a project on the Expenses page first.</p>
+        <div id="pnl-content" hidden>
+          <div class="divider"></div>
+          <h2>Total charge</h2>
+          <form id="finance-form">
+            <div class="field total-charge-field"><label for="total-charge">Charge (before VAT)</label><div class="money-input charge-input"><span>€</span><input id="total-charge" type="number" min="0" max="1000000000" step="0.01" required></div></div>
+            <div class="pricing-hint"><span id="charge-status">From expense charges</span><button type="button" id="reset-total-charge" class="link-button" hidden>Use expense total</button></div>
+            <div class="divider"></div>
+            <div class="pnl-total"><h2>Costs</h2><strong id="total-cost"></strong></div>
+            <div id="cost-categories" class="cost-categories"></div>
+            <div class="divider"></div>
+            <div class="pnl-total"><h2>Gross profit</h2><strong id="gross-profit"></strong></div>
+            <p class="basis-note" id="profit-basis"></p>
+            <div class="field tax-field"><label for="tax-amount">Taxes</label><div class="money-input"><span>€</span><input id="tax-amount" type="number" min="0" max="1000000000" step="0.01" value="0.00" required></div></div>
+            <p class="basis-note">Enter taxes to deduct from profit. VAT is excluded.</p>
+            <div class="pnl-total net-total"><h2>Net profit</h2><strong id="net-profit"></strong></div>
+            <button type="submit" class="button primary">Save P&amp;L details</button>
+          </form>
+        </div>
+      </div>
     </section>
     <div id="message" class="message" role="status" aria-live="polite" hidden></div>
   </main>

@@ -1,22 +1,21 @@
-# VekApp
+# VekApp: Εξοδολόγια
 
-A simple, mobile friendly expense recorder for project work.
+A mobile friendly project expense recorder.
 
-## Run locally
+## Open the app
 
-Open `index.html` in a browser. For a local web server, run `python3 -m http.server 8000` from this folder and open `http://localhost:8000`.
+Open `index.html` in a browser or serve the folder with `python3 -m http.server 8000` and visit `http://localhost:8000`.
 
-## Recording expenses
+Enter the password to access the page. The password screen is a basic client-side gate. Anyone with access to the source can discover or bypass the password. Do not rely on it to protect sensitive information.
 
-1. Create a project or select an existing one.
-2. Enter the description, category, date and cost in euros.
-3. The client charge defaults to cost plus 15%. You can edit it or reset it to the default.
-4. Save the expense. Recent entries can be edited or deleted.
+## CSV workflow
 
-## Storage
+1. Load a CSV previously saved by VekApp, or start a new session.
+2. Create or select a project and add expenses. The charge defaults to cost plus 15% and can be edited.
+3. Select **Save CSV** to download the current projects and expenses. Keep the downloaded file to reopen it later.
 
-This first version saves projects and expenses in the browser's local storage. Data is specific to the browser and site address. Clearing browser data removes it. It does not yet sync to Google Sheets or between devices. The charge is recorded before VAT.
+Changes live in memory until you download a CSV. Closing or refreshing the page can discard unsaved changes. Loading a CSV replaces the current session after confirmation. The CSV uses UTF-8 and includes project and expense rows. Charge amounts are before VAT.
 
 ## Hosting
 
-The app is static and can be served from the repository root using GitHub Pages. In the repository settings, choose Pages, deploy from a branch, select `main` and the root folder.
+The app is static and can be served from the repository root using GitHub Pages. In repository settings, choose Pages, deploy from a branch, select `main` and the root folder.

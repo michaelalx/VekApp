@@ -44,7 +44,8 @@
       <div class="file-actions">
         <button type="button" class="button secondary" id="load-csv">Load CSV</button>
         <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
-        <button type="button" class="button primary" id="save-csv">Save CSV</button>
+        <button type="button" class="button secondary" id="save-file" hidden>Save</button>
+        <button type="button" class="button primary" id="save-csv">Save As</button>
       </div>
     </section>
     <div id="expenses-view">
@@ -106,7 +107,7 @@
             <div class="field tax-field"><label for="tax-amount">Taxes</label><div class="money-input"><span>€</span><input id="tax-amount" type="number" min="0" max="1000000000" step="0.01" value="0.00" required></div></div>
             <p class="basis-note">Enter taxes to deduct from profit.</p>
             <div class="pnl-total net-total"><h2>Net profit</h2><strong id="net-profit"></strong></div>
-            <button type="submit" class="button primary">Save P&amp;L details</button>
+            <p class="basis-note" role="status">P&amp;L changes update the current session automatically.</p>
           </form>
         </div>
       </div>

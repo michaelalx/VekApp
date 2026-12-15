@@ -10,6 +10,9 @@
   var editing = null;
   var customCharge = false;
   var dirty = false;
+  var financeDirty = false;
+  var currentView = "expenses";
+  var chargeOverride = false;
   var messageTimer;
 
   function id() {
@@ -37,7 +40,7 @@
   }
   var fileName = "";
   function updateFileStatus() {
-    byId("file-status").textContent = (fileName || "New session") + (dirty ? " · Unsaved changes" : fileName ? " · Loaded" : " · No file loaded");
+    byId("file-status").textContent = (fileName || "New session") + (financeDirty || dirty ? " · Unsaved changes" : fileName ? " · Loaded" : " · No file loaded");
   }
   function copyData() {
     return { projects: data.projects.slice(), expenses: data.expenses.slice(), selected: data.selected };
@@ -228,7 +231,8 @@
     byId("password-error").hidden = true;
   });
 
-  var columns = ["record_type", "id", "project_id", "project_name", "date", "description", "category", "cost", "charge", "notes"];
+  var legacyColumns = ["record_type", "id", "project_id", "project_name", "date", "description", "category", "cost", "charge", "notes"];
+  var columns = legacyColumns.concat(["total_charge", "taxes"]);
   function protectText(value) {
     value = String(value || "");
     return /^'|^\s*[=+\-@]|^[\t\r]/.test(value) ? "'" + value : value;
@@ -242,11 +246,12 @@
   function makeCsv() {
     var rows = [columns];
     data.projects.forEach(function (p) {
-      rows.push(["project", p.id, "", protectText(p.name), "", "", "", "", "", ""]);
+      rows.push(["project", p.id, "", protectText(p.name), "", "", "", "", "", "",
+        p.totalCharge == null ? "" : (p.totalCharge / 100).toFixed(2), ((p.taxes || 0) / 100).toFixed(2)]);
     });
     data.expenses.forEach(function (e) {
       rows.push(["expense", e.id, e.projectId, "", e.date, protectText(e.description), e.category,
-        (e.cost / 100).toFixed(2), (e.charge / 100).toFixed(2), protectText(e.notes)]);
+        (e.cost / 100).toFixed(2), (e.charge / 100).toFixed(2), protectText(e.notes), "", ""]);
     });
     return "\uFEFF" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n") + "\r\n";
   }
@@ -279,23 +284,28 @@
   }
   function readData(text) {
     var rows = parseCsv(text);
-    if (!rows.length || rows[0].join(",") !== columns.join(",")) throw new Error("Use a CSV saved by VekApp.");
+    if (!rows.length) throw new Error("Use a CSV saved by VekApp.");
+    var header = rows[0].join(",");
+    var legacy = header === legacyColumns.join(",");
+    if (!legacy && header !== columns.join(",")) throw new Error("Use a CSV saved by VekApp.");
     var result = { projects: [], expenses: [], selected: "" };
     var projectIds = Object.create(null), expenseIds = Object.create(null);
     var categories = ["Materials", "Labor", "Subcontractor", "Transport", "Equipment", "Other"];
     function amount(value) {
       if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error("Invalid amount.");
       var n = cents(value);
-      if (!Number.isSafeInteger(n) || n > 20000000000) throw new Error("Invalid amount.");
+      if (!Number.isSafeInteger(n) || n > 100000000000) throw new Error("Invalid amount.");
       return n;
     }
     rows.slice(1).forEach(function (r) {
-      if (r.length !== columns.length || !r[1] || !/^[a-zA-Z0-9-]+$/.test(r[1])) throw new Error("Invalid row.");
+      if (r.length !== (legacy ? legacyColumns.length : columns.length) || !r[1] || !/^[a-zA-Z0-9-]+$/.test(r[1])) throw new Error("Invalid row.");
       if (r[0] === "project") {
         var name = restoreText(r[3]);
         if (!name.trim() || name.length > 100 || projectIds[r[1]]) throw new Error("Invalid project.");
         projectIds[r[1]] = true;
-        result.projects.push({ id: r[1], name: name });
+        result.projects.push({ id: r[1], name: name,
+          totalCharge: !legacy && r[10] !== "" ? amount(r[10]) : null,
+          taxes: !legacy && r[11] !== "" ? amount(r[11]) : 0 });
       } else if (r[0] === "expense") {
         var description = restoreText(r[5]);
         if (expenseIds[r[1]] || !description.trim() || description.length > 160 ||
@@ -320,14 +330,16 @@
     reader.onload = function () {
       try {
         var next = readData(String(reader.result));
-        if ((dirty || data.projects.length) && !window.confirm("Replace the current session with this CSV?")) return;
+        if ((dirty || financeDirty || data.projects.length) && !window.confirm("Replace the current session with this CSV?")) return;
         data = next;
         dirty = false;
+        financeDirty = false;
         fileName = file.name;
         resetForm();
         showCreate(false);
         renderProjects();
         renderRecent();
+        if (currentView === "pnl") renderPnl();
         updateFileStatus();
         notify("CSV loaded.");
       } catch (error) { notify("Could not load CSV. " + error.message, true); }
@@ -336,6 +348,7 @@
     reader.readAsText(file, "UTF-8");
   });
   byId("save-csv").addEventListener("click", function () {
+    if (financeDirty) { notify("Save P&L details before downloading the CSV.", true); return; }
     var blob = new Blob([makeCsv()], { type: "text/csv;charset=utf-8" });
     var url = URL.createObjectURL(blob);
     var link = document.createElement("a");
@@ -350,7 +363,161 @@
     notify("CSV download started. Keep the downloaded file to reopen this session.");
   });
   window.addEventListener("beforeunload", function (event) {
-    if (dirty) { event.preventDefault(); event.returnValue = ""; }
+    if (dirty || financeDirty) { event.preventDefault(); event.returnValue = ""; }
+  });
+
+
+  function selectedProject() {
+    return data.projects.filter(function (p) { return p.id === data.selected; })[0];
+  }
+  function projectExpenses() {
+    return data.expenses.filter(function (e) { return e.projectId === data.selected; });
+  }
+  function expenseChargeTotal() {
+    return projectExpenses().reduce(function (sum, e) { return sum + e.charge; }, 0);
+  }
+  function discardFinance() {
+    if (!financeDirty) return true;
+    if (!window.confirm("Discard unsaved P&L changes?")) return false;
+    financeDirty = false;
+    updateFileStatus();
+    return true;
+  }
+  function showView(view) {
+    if (view === currentView) return true;
+    if (!discardFinance()) return false;
+    currentView = view;
+    byId("expenses-view").hidden = view !== "expenses";
+    byId("pnl-view").hidden = view !== "pnl";
+    byId("page-title").textContent = view === "pnl" ? "Project P&L" : "Expenses";
+    ["expenses", "pnl"].forEach(function (name) {
+      var tab = byId("show-" + name);
+      tab.classList.toggle("active", name === view);
+      if (name === view) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    });
+    if (view === "pnl") renderPnl();
+    else renderRecent();
+    window.scrollTo(0, 0);
+    return true;
+  }
+  function updateProfit() {
+    var costTotal = projectExpenses().reduce(function (sum, e) { return sum + e.cost; }, 0);
+    var chargeInput = byId("total-charge");
+    var taxInput = byId("tax-amount");
+    var chargeValid = chargeInput.value !== "" && chargeInput.validity.valid;
+    var taxValid = taxInput.value !== "" && taxInput.validity.valid;
+    var gross = chargeValid ? cents(chargeInput.value) - costTotal : null;
+    byId("total-cost").textContent = euros(costTotal);
+    byId("gross-profit").textContent = gross === null ? "—" : euros(gross);
+    byId("net-profit").textContent = gross === null || !taxValid ? "—" : euros(gross - cents(taxInput.value));
+    byId("profit-basis").textContent = "Charge less costs, before taxes.";
+    byId("charge-status").textContent = chargeOverride ? "Custom total charge" : "From expense charges";
+    byId("reset-total-charge").hidden = !chargeOverride;
+  }
+  function renderPnl() {
+    var selector = byId("pnl-project");
+    selector.textContent = "";
+    data.projects.forEach(function (p) {
+      var option = document.createElement("option");
+      option.value = p.id;
+      option.textContent = p.name;
+      selector.appendChild(option);
+    });
+    var p = selectedProject();
+    selector.disabled = !p;
+    if (p) selector.value = p.id;
+    byId("pnl-empty").hidden = Boolean(p);
+    byId("pnl-content").hidden = !p;
+    financeDirty = false;
+    if (!p) return;
+    chargeOverride = p.totalCharge != null;
+    byId("total-charge").value = ((chargeOverride ? p.totalCharge : expenseChargeTotal()) / 100).toFixed(2);
+    byId("tax-amount").value = ((p.taxes || 0) / 100).toFixed(2);
+    var container = byId("cost-categories");
+    container.textContent = "";
+    var entries = projectExpenses();
+    if (!entries.length) container.appendChild(element("div", "empty", "No costs recorded yet."));
+    ["Materials", "Labor", "Subcontractor", "Transport", "Equipment", "Other"].forEach(function (category) {
+      var items = entries.filter(function (e) { return e.category === category; });
+      if (!items.length) return;
+      var details = element("details", "cost-category");
+      var summary = element("summary", "");
+      summary.appendChild(element("span", "", category));
+      summary.appendChild(element("span", "category-sum", euros(items.reduce(function (sum, e) { return sum + e.cost; }, 0))));
+      details.appendChild(summary);
+      items.forEach(function (entry) {
+        var row = element("div", "cost-item");
+        row.appendChild(element("span", "cost-item-name", entry.description));
+        var right = element("div", "entry-right");
+        right.appendChild(element("div", "entry-price", euros(entry.cost)));
+        var actions = element("div", "entry-actions");
+        var edit = element("button", "link-button", "Edit");
+        edit.type = "button";
+        edit.addEventListener("click", function () {
+          if (showView("expenses")) startEdit(entry);
+        });
+        var remove = element("button", "link-button", "Delete");
+        remove.type = "button";
+        remove.addEventListener("click", function () {
+          if (financeDirty) { notify("Save or discard P&L changes before deleting a cost.", true); return; }
+          if (!window.confirm("Delete this expense?")) return;
+          var next = copyData();
+          next.expenses = next.expenses.filter(function (e) { return e.id !== entry.id; });
+          persist(next);
+          renderRecent();
+          renderPnl();
+          notify("Expense deleted. Save CSV to keep your changes.");
+        });
+        actions.appendChild(edit);
+        actions.appendChild(remove);
+        right.appendChild(actions);
+        row.appendChild(right);
+        details.appendChild(row);
+      });
+      container.appendChild(details);
+    });
+    updateProfit();
+  }
+  function markFinanceDirty() {
+    financeDirty = true;
+    updateFileStatus();
+    updateProfit();
+  }
+  byId("show-expenses").addEventListener("click", function () { showView("expenses"); });
+  byId("show-pnl").addEventListener("click", function () { showView("pnl"); });
+  byId("pnl-project").addEventListener("change", function (event) {
+    var nextId = event.target.value;
+    if (!discardFinance()) { event.target.value = data.selected; return; }
+    data.selected = nextId;
+    renderProjects();
+    renderRecent();
+    renderPnl();
+  });
+  byId("total-charge").addEventListener("input", function () {
+    chargeOverride = true;
+    markFinanceDirty();
+  });
+  byId("tax-amount").addEventListener("input", markFinanceDirty);
+  byId("reset-total-charge").addEventListener("click", function () {
+    chargeOverride = false;
+    byId("total-charge").value = (expenseChargeTotal() / 100).toFixed(2);
+    markFinanceDirty();
+  });
+  byId("finance-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var p = selectedProject();
+    if (!p) return;
+    var next = copyData();
+    next.projects = next.projects.map(function (item) {
+      if (item.id !== p.id) return item;
+      return { id: item.id, name: item.name, totalCharge: chargeOverride ? cents(byId("total-charge").value) : null,
+        taxes: cents(byId("tax-amount").value) };
+    });
+    financeDirty = false;
+    persist(next);
+    renderPnl();
+    notify("P&L details saved. Save CSV to keep your changes.");
   });
 
   resetForm();
